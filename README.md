@@ -29,6 +29,14 @@ RLinf is a flexible and scalable open-source RL infrastructure designed for Embo
 </div>
 
 
+## RBench FastWAM FSDP2 Training
+
+This repository extends RLinf v0.4 with verified 32-GPU FSDP2 supervised fine-tuning recipes and runtime stability fixes for **RBench FastWAM** (single-arm 32-task Panda 8-DoF and dual-arm 13-task ARX5 14-DoF), paired with [`Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) (`main`) for model/data preparation, DCP-to-`.pt` export, and closed-loop `fastwam.eval.server` evaluation.
+
+- **Single-arm Panda (32 tasks, 8-DoF)**: [`examples/sft/config/rbench_fastwam_panda_single.yaml`](examples/sft/config/rbench_fastwam_panda_single.yaml) & [`examples/sft/run_rbench_fastwam_panda_single.sh`](examples/sft/run_rbench_fastwam_panda_single.sh)
+- **Dual-arm ARX5 (13 tasks, 14-DoF, `shift=5.0`)**: [`examples/sft/config/rbench_fastwam_arx5_dual.yaml`](examples/sft/config/rbench_fastwam_arx5_dual.yaml) & [`examples/sft/run_rbench_fastwam_arx5_dual.sh`](examples/sft/run_rbench_fastwam_arx5_dual.sh)
+- **Full Setup, Training & DCP Export Guide**: [`examples/sft/README_rbench_fastwam.md`](examples/sft/README_rbench_fastwam.md)
+
 ## What's NEW!
 
 - [2026/09] 🔥 RLinf supports ApxInf-accelerated evaluation of π₀.₅ on LIBERO. RLinf keeps the native OpenPI transform chain and enters the engine through its L1 inference interface. Doc: [ApxInf LIBERO eval](https://rlinf.readthedocs.io/en/latest/rst_source/evaluations/guides/libero.html#apxinf-backend).
