@@ -26,6 +26,7 @@ runner:
   val_check_interval: -1
   save_interval: -1
   log_interval: 1
+  require_optimizer_step: true
   resume_dir: null
 data:
   train_data_paths:
@@ -75,6 +76,7 @@ actor:
     fastwam:
       config_dir: ${oc.env:RBENCH_FASTWAM_ROOT}/configs
       config_name: rbench_fsdp2_probe
+      cudnn_sdpa: false
       overrides: []
   optim:
     lr: 0.0001

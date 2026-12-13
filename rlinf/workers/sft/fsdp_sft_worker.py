@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import logging
+import math
 import os
 from abc import abstractmethod
 from typing import Any
@@ -189,8 +190,24 @@ class FSDPSftWorker(FSDPModelManager, Worker):
                 with backward_ctx:
                     self.grad_scaler.scale(loss).backward()
 
-            # in one step do the optimizer step
-            grad_norm, lr_list = self.optimizer_step()
+            if self.cfg.runner.get("require_optimizer_step", False):
+                updates = 0
+
+                def count_update(optimizer, args, kwargs):
+                    nonlocal updates
+                    updates += 1
+
+                with self.optimizer.register_step_post_hook(count_update):
+                    grad_norm, lr_list = self.optimizer_step()
+                if updates != 1 or not math.isfinite(float(grad_norm)):
+                    raise RuntimeError(
+                        f"Rank {self._rank} step {self.global_step + 1}: "
+                        f"expected one optimizer update with finite gradients, "
+                        f"got updates={updates}, grad_norm={grad_norm}."
+                    )
+                metrics["optimizer_updates"] = [updates]
+            else:
+                grad_norm, lr_list = self.optimizer_step()
             self.optimizer.zero_grad(set_to_none=True)
 
             self.lr_scheduler.step()

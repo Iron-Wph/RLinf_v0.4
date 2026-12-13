@@ -193,6 +193,11 @@ def get_model(cfg: DictConfig, torch_dtype=None) -> nn.Module:
     )
 
     fw = cfg.get("fastwam", {}) or {}
+    cudnn_sdpa = fw.get("cudnn_sdpa")
+    if cudnn_sdpa is not None:
+        torch.backends.cuda.enable_cudnn_sdp(cudnn_sdpa)
+        logger.info("FastWAM cuDNN SDPA enabled: %s", torch.backends.cuda.cudnn_sdp_enabled())
+
     config_dir = fw.get("config_dir", None) or _default_fastwam_config_dir()
     config_name = fw.get("config_name", "sim_libero")
     overrides = fw.get("overrides", None)
