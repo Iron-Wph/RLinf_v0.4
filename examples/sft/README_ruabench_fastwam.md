@@ -1,6 +1,6 @@
 # RUABench FastWAM FSDP2 Training (Single-Arm Panda & Dual-Arm ARX5)
 
-This guide covers end-to-end distributed FSDP2 supervised fine-tuning (SFT) of FastWAM on RUABench using RLinf v0.4, paired with the RUABench FastWAM model/data/evaluation repository at [`https://github.com/Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) (`main`).
+This guide covers end-to-end distributed FSDP2 supervised fine-tuning (SFT) of FastWAM on RUABench using RLinf v0.4, paired with the RUABench FastWAM model/data/evaluation repository (`upstream_deps/fastwam`, provisioned via [`RLinf/RUABench-Policy`](https://github.com/RLinf/RUABench-Policy)).
 
 ## Overview
 
@@ -19,9 +19,8 @@ Both recipes use:
 
 ## 1. Prerequisites & Asset Preparation
 
-1. **Install RLinf and FastWAM** (checkout [`Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) on `main`):
+1. **Install RLinf and FastWAM** (provision `upstream_deps/fastwam` via [`RLinf/RUABench-Policy`](https://github.com/RLinf/RUABench-Policy) `python -m infra.sources fastwam`, or use an existing local FastWAM checkout at `/path/to/FastWAM`):
    ```bash
-   git clone https://github.com/Iron-Wph/FastWAM.git /path/to/FastWAM
    bash requirements/install.sh embodied --model fastwam
    ```
 
@@ -41,7 +40,7 @@ Both recipes use:
    ```
 
 3. **Prepare RUABench LeRobot datasets, `dataset_stats.json`, and precomputed T5 text embeddings**:
-   - Follow [`Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) (`scripts/prepare_ruabench.py` and `experiments/ruabench/README.md`) to generate:
+   - In your FastWAM checkout (`scripts/prepare_ruabench.py` and `experiments/ruabench/README.md`), generate:
      - `dataset_stats.json`
      - `text/` (precomputed Wan2.2 T5 text embedding cache)
      - For dual-arm ARX5: `resolved-config.yaml` in `$RUABENCH_DUAL_FASTWAM_ARTIFACTS` (or override `actor.model.fastwam.config_dir=$RUABENCH_FASTWAM_ROOT/configs actor.model.fastwam.config_name=ruabench_dual_arx5`).
@@ -64,7 +63,7 @@ export HF_DATASETS_CACHE=/path/to/hf-datasets-cache
 
 ### 1-Node (8-GPU) Smoke Test
 
-Set `RUABENCH_SMOKE_EPISODES` to a JSON episode-subset manifest (supported by `Iron-Wph/FastWAM@main`) and run 10 steps:
+Set `RUABENCH_SMOKE_EPISODES` to a JSON episode-subset manifest (supported by the RUABench FastWAM dataset adapter) and run 10 steps:
 
 ```bash
 export RUABENCH_SMOKE_EPISODES=/path/to/smoke-episodes.json
@@ -125,7 +124,7 @@ Both training configs save sharded PyTorch Distributed Checkpoints (`save_full_m
 
 ### Option A: Export for `fastwam.eval.server` (Recommended)
 
-Use `scripts/ruabench_infer.py export` in [`Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) (`main`), which extracts the trainable FastWAM weights (`mot` + `proprio_encoder`) directly into the standalone `.pt` format expected by `fastwam.eval.server`:
+Use `scripts/ruabench_infer.py export` in the RUABench FastWAM checkout, which extracts the trainable FastWAM weights (`mot` + `proprio_encoder`) directly into the standalone `.pt` format expected by `fastwam.eval.server`:
 
 ```bash
 cd /path/to/FastWAM

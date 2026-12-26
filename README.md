@@ -31,7 +31,7 @@ RLinf is a flexible and scalable open-source RL infrastructure designed for Embo
 
 ## RUABench FastWAM FSDP2 Training
 
-This repository extends RLinf v0.4 with verified 32-GPU FSDP2 supervised fine-tuning recipes and runtime stability fixes for **RUABench FastWAM** (single-arm 32-task Panda 8-DoF and dual-arm 13-task ARX5 14-DoF), paired with [`Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) (`main`) for model/data preparation, DCP-to-`.pt` export, and closed-loop `fastwam.eval.server` evaluation.
+This repository extends RLinf v0.4 with verified 32-GPU FSDP2 supervised fine-tuning recipes and runtime stability fixes for **RUABench FastWAM** (single-arm 32-task Panda 8-DoF and dual-arm 13-task ARX5 14-DoF), paired with the RUABench FastWAM adapter (`upstream_deps/fastwam` via [`RLinf/RUABench-Policy`](https://github.com/RLinf/RUABench-Policy)) for model/data preparation, DCP-to-`.pt` export, and closed-loop `fastwam.eval.server` evaluation.
 
 - **Single-arm Panda (32 tasks, 8-DoF)**: [`examples/sft/config/ruabench_fastwam_panda_single.yaml`](examples/sft/config/ruabench_fastwam_panda_single.yaml) & [`examples/sft/run_ruabench_fastwam_panda_single.sh`](examples/sft/run_ruabench_fastwam_panda_single.sh)
 - **Dual-arm ARX5 (13 tasks, 14-DoF, `shift=5.0`)**: [`examples/sft/config/ruabench_fastwam_arx5_dual.yaml`](examples/sft/config/ruabench_fastwam_arx5_dual.yaml) & [`examples/sft/run_ruabench_fastwam_arx5_dual.sh`](examples/sft/run_ruabench_fastwam_arx5_dual.sh)
