@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Run once per node, with ranks 0 and 1 and the same shared RBENCH_PROBE_OUTPUT.
-# RBENCH_FASTWAM_ROOT points to the RBench training branch of FastWAM.
+# Run once per node, with ranks 0 and 1 and the same shared RUABENCH_PROBE_OUTPUT.
+# RUABENCH_FASTWAM_ROOT points to the RUABench training branch of FastWAM.
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 rlinf_root="$(cd "$script_dir/../.." && pwd)"
@@ -17,33 +17,33 @@ if [[ ! "$rank" =~ ^[01]$ || $# -gt 2 || ( $# -eq 2 && "$dry_run" == false ) ]];
     exit 2
 fi
 
-: "${RBENCH_FASTWAM_ROOT:?Set the FastWAM checkout path}"
-: "${RBENCH_DATA_ROOT:?Set the root containing the 32 LeRobot task directories}"
-: "${RBENCH_FASTWAM_ARTIFACTS:?Set the directory containing dataset_stats.json and text/}"
-: "${RBENCH_ACTION_DIT_PATH:?Set the 8-D ActionDiT checkpoint path}"
+: "${RUABENCH_FASTWAM_ROOT:?Set the FastWAM checkout path}"
+: "${RUABENCH_DATA_ROOT:?Set the root containing the 32 LeRobot task directories}"
+: "${RUABENCH_FASTWAM_ARTIFACTS:?Set the directory containing dataset_stats.json and text/}"
+: "${RUABENCH_ACTION_DIT_PATH:?Set the 8-D ActionDiT checkpoint path}"
 : "${DIFFSYNTH_MODEL_BASE_PATH:?Set the local model weights directory}"
-: "${RBENCH_PROBE_OUTPUT:?Set the same new shared output directory on both nodes}"
-run_id="$(basename "$RBENCH_PROBE_OUTPUT")"
-if [[ "$RBENCH_PROBE_OUTPUT" != /* || ! "$run_id" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]; then
-    echo "RBENCH_PROBE_OUTPUT must be an absolute path with a run name." >&2
+: "${RUABENCH_PROBE_OUTPUT:?Set the same new shared output directory on both nodes}"
+run_id="$(basename "$RUABENCH_PROBE_OUTPUT")"
+if [[ "$RUABENCH_PROBE_OUTPUT" != /* || ! "$run_id" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]; then
+    echo "RUABENCH_PROBE_OUTPUT must be an absolute path with a run name." >&2
     exit 2
 fi
-ray_port="${RBENCH_RAY_PORT:-29760}"
+ray_port="${RUABENCH_RAY_PORT:-29760}"
 if [[ ! "$ray_port" =~ ^[1-9][0-9]{0,4}$ ]] || (( ray_port > 65535 )); then
-    echo "Invalid RBENCH_RAY_PORT." >&2
+    echo "Invalid RUABENCH_RAY_PORT." >&2
     exit 2
 fi
 
-session="rbench-fastwam-$run_id-$rank"
+session="ruabench-fastwam-$run_id-$rank"
 export EMBODIED_PATH="$script_dir"
-export PYTHONPATH="$RBENCH_FASTWAM_ROOT/src:$rlinf_root${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$RUABENCH_FASTWAM_ROOT/src:$rlinf_root${PYTHONPATH:+:$PYTHONPATH}"
 export TZ=UTC RAY_USAGE_STATS_ENABLED=0
-export HF_DATASETS_CACHE="${HF_DATASETS_CACHE:-$RBENCH_FASTWAM_ARTIFACTS/hf/datasets}"
+export HF_DATASETS_CACHE="${HF_DATASETS_CACHE:-$RUABENCH_FASTWAM_ARTIFACTS/hf/datasets}"
 export HF_DATASETS_OFFLINE=1 HF_HUB_OFFLINE=1 DIFFSYNTH_SKIP_DOWNLOAD=true
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TORCHINDUCTOR_COMPILE_THREADS=1
-export FASTWAM_BENCH_STEP_LOG="$RBENCH_PROBE_OUTPUT/steps.jsonl" FASTWAM_BENCH_STEPS=100
+export FASTWAM_BENCH_STEP_LOG="$RUABENCH_PROBE_OUTPUT/steps.jsonl" FASTWAM_BENCH_STEPS=100
 python_bin="${FASTWAM_PYTHON:-python}"
-train=("$python_bin" -u "$script_dir/rbench_fastwam_probe.py" --config-name rbench_fastwam_fsdp2_probe)
+train=("$python_bin" -u "$script_dir/ruabench_fastwam_probe.py" --config-name ruabench_fastwam_fsdp2_probe)
 if [[ "$dry_run" == true ]]; then
     printf 'Ray port=%s rank=%s GPUs/node=8 optimizer steps=100\n' "$ray_port" "$rank"
     printf '%q ' "${train[@]}"
@@ -53,12 +53,12 @@ fi
 
 python_bin="$(command -v "$python_bin")"
 train[0]="$python_bin"
-test -d "$RBENCH_DATA_ROOT"
-test -d "$RBENCH_FASTWAM_ARTIFACTS/text"
-test -r "$RBENCH_FASTWAM_ARTIFACTS/dataset_stats.json"
-test -r "$RBENCH_ACTION_DIT_PATH"
+test -d "$RUABENCH_DATA_ROOT"
+test -d "$RUABENCH_FASTWAM_ARTIFACTS/text"
+test -r "$RUABENCH_FASTWAM_ARTIFACTS/dataset_stats.json"
+test -r "$RUABENCH_ACTION_DIT_PATH"
 test -d "$DIFFSYNTH_MODEL_BASE_PATH"
-test -r "$RBENCH_FASTWAM_ROOT/configs/rbench_fsdp2_probe.yaml"
+test -r "$RUABENCH_FASTWAM_ROOT/configs/ruabench_fsdp2_probe.yaml"
 command -v tmux >/dev/null
 command -v timeout >/dev/null
 "$python_bin" - <<'PY'
@@ -70,7 +70,7 @@ assert torch.cuda.device_count() == 8, "Expected 8 visible GPUs per node"
 assert FastWAMPolicy._encode_video_latents is FastWAM._encode_video_latents
 PY
 
-out="$RBENCH_PROBE_OUTPUT"
+out="$RUABENCH_PROBE_OUTPUT"
 mkdir -p "$out"
 if ! mkdir "$out/rank-$rank"; then
     echo "Rank $rank has already used $out. Select a new shared output directory." >&2
@@ -98,7 +98,7 @@ trap finish EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-iface="${RBENCH_NET_IFACE:-$(ip -4 -o route show default | awk '{for (i=1;i<NF;i++) if ($i=="dev"){print $(i+1);exit}}')}"
+iface="${RUABENCH_NET_IFACE:-$(ip -4 -o route show default | awk '{for (i=1;i<NF;i++) if ($i=="dev"){print $(i+1);exit}}')}"
 node_ip="$(ip -4 -o addr show dev "$iface" scope global | awk '{split($4,a,"/");print a[1];exit}')"
 test -n "$node_ip"
 printf '%s\n' "$node_ip" >"$out/rank-$rank/ip.tmp"
@@ -121,7 +121,7 @@ cpu_budget=$(( cpu_budget < 80 ? cpu_budget : 80 ))
 # Pass current values explicitly when a tmux server already exists on the node.
 runtime_env=(env)
 for key in PATH PYTHONPATH LD_LIBRARY_PATH CUDA_VISIBLE_DEVICES EMBODIED_PATH \
-    RBENCH_FASTWAM_ROOT RBENCH_DATA_ROOT RBENCH_FASTWAM_ARTIFACTS RBENCH_ACTION_DIT_PATH RBENCH_PROBE_OUTPUT \
+    RUABENCH_FASTWAM_ROOT RUABENCH_DATA_ROOT RUABENCH_FASTWAM_ARTIFACTS RUABENCH_ACTION_DIT_PATH RUABENCH_PROBE_OUTPUT \
     HF_DATASETS_CACHE HF_DATASETS_OFFLINE HF_HUB_OFFLINE DIFFSYNTH_MODEL_BASE_PATH DIFFSYNTH_SKIP_DOWNLOAD \
     NCCL_SOCKET_IFNAME GLOO_SOCKET_IFNAME NCCL_DEBUG RAY_ADDRESS CLUSTER_NAMESPACE RAY_USAGE_STATS_ENABLED \
     OMP_NUM_THREADS OPENBLAS_NUM_THREADS TORCHINDUCTOR_COMPILE_THREADS FASTWAM_BENCH_STEP_LOG FASTWAM_BENCH_STEPS TZ; do
@@ -130,7 +130,7 @@ for key in PATH PYTHONPATH LD_LIBRARY_PATH CUDA_VISIBLE_DEVICES EMBODIED_PATH \
     fi
 done
 # Keep the Ray socket path short and identical across both nodes.
-run_hash="$(printf '%s' "$RBENCH_PROBE_OUTPUT" | cksum | awk '{print $1}')"
+run_hash="$(printf '%s' "$RUABENCH_PROBE_OUTPUT" | cksum | awk '{print $1}')"
 ray_tmp="/tmp/fw-$run_hash"
 ray_flags=(--node-ip-address="$node_ip" --num-gpus=8 --num-cpus="$cpu_budget" --object-store-memory=2147483648 --temp-dir="$ray_tmp" --disable-usage-stats --block)
 if [[ "$rank" == 0 ]]; then

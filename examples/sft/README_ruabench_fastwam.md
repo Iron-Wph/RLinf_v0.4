@@ -1,13 +1,13 @@
-# RBench FastWAM FSDP2 Training (Single-Arm Panda & Dual-Arm ARX5)
+# RUABench FastWAM FSDP2 Training (Single-Arm Panda & Dual-Arm ARX5)
 
-This guide covers end-to-end distributed FSDP2 supervised fine-tuning (SFT) of FastWAM on RBench using RLinf v0.4, paired with the RBench FastWAM model/data/evaluation repository at [`https://github.com/Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) (`main`).
+This guide covers end-to-end distributed FSDP2 supervised fine-tuning (SFT) of FastWAM on RUABench using RLinf v0.4, paired with the RUABench FastWAM model/data/evaluation repository at [`https://github.com/Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) (`main`).
 
 ## Overview
 
 | Variant | Config | Launcher | Tasks | Embodiment / DoF | GPUs (Nodes) | Batch (`micro` / `global`) | Schedule | Action Shift |
 | :--- | :--- | :--- | :---: | :--- | :---: | :---: | :--- | :---: |
-| Single-Arm Panda | `examples/sft/config/rbench_fastwam_panda_single.yaml` | `examples/sft/run_rbench_fastwam_panda_single.sh` | 32 | `panda_gripper` (8D `joint_abs`) | 32 (4 × 8) | `8` / `256` | 3 epochs (`save_interval=2500`, 65,877 steps on full 32-task split) | `1.0` |
-| Dual-Arm ARX5 | `examples/sft/config/rbench_fastwam_arx5_dual.yaml` | `examples/sft/run_rbench_fastwam_arx5_dual.sh` | 13 | `arx5_bimanual` (14D `joint_abs`) | 32 (4 × 8) | `8` / `256` | 3 epochs (`save_interval=2500`, 17,500+ steps on full 13-task split) | `5.0` |
+| Single-Arm Panda | `examples/sft/config/ruabench_fastwam_panda_single.yaml` | `examples/sft/run_ruabench_fastwam_panda_single.sh` | 32 | `panda_gripper` (8D `joint_abs`) | 32 (4 × 8) | `8` / `256` | 3 epochs (`save_interval=2500`, 65,877 steps on full 32-task split) | `1.0` |
+| Dual-Arm ARX5 | `examples/sft/config/ruabench_fastwam_arx5_dual.yaml` | `examples/sft/run_ruabench_fastwam_arx5_dual.sh` | 13 | `arx5_bimanual` (14D `joint_abs`) | 32 (4 × 8) | `8` / `256` | 3 epochs (`save_interval=2500`, 17,500+ steps on full 13-task split) | `5.0` |
 
 Both recipes use:
 - FSDP2 (`strategy: fsdp2`, `sharding_strategy: full_shard`, root-only MoT wrapping via `wrap_policy.no_split_names: ["__none__"]`) with `bf16` autocast (`amp_autocast.enabled: true`, `grad_scaler.enabled: false`).
@@ -40,11 +40,11 @@ Both recipes use:
      --device cuda --dtype bfloat16
    ```
 
-3. **Prepare RBench LeRobot datasets, `dataset_stats.json`, and precomputed T5 text embeddings**:
-   - Follow [`Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) (`scripts/prepare_rbench.py` and `experiments/rbench/README.md`) to generate:
+3. **Prepare RUABench LeRobot datasets, `dataset_stats.json`, and precomputed T5 text embeddings**:
+   - Follow [`Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) (`scripts/prepare_ruabench.py` and `experiments/ruabench/README.md`) to generate:
      - `dataset_stats.json`
      - `text/` (precomputed Wan2.2 T5 text embedding cache)
-     - For dual-arm ARX5: `resolved-config.yaml` in `$RBENCH_DUAL_FASTWAM_ARTIFACTS` (or override `actor.model.fastwam.config_dir=$RBENCH_FASTWAM_ROOT/configs actor.model.fastwam.config_name=rbench_dual_arx5`).
+     - For dual-arm ARX5: `resolved-config.yaml` in `$RUABENCH_DUAL_FASTWAM_ARTIFACTS` (or override `actor.model.fastwam.config_dir=$RUABENCH_FASTWAM_ROOT/configs actor.model.fastwam.config_name=ruabench_dual_arx5`).
 
 4. **Start a Ray cluster** across your training nodes (4 nodes × 8 GPUs = 32 GPUs for the default config) and export `RAY_ADDRESS` along with your network interface variables (`NCCL_SOCKET_IFNAME`, `GLOO_SOCKET_IFNAME`, `RLINF_COMM_NET_DEVICES`).
 
@@ -53,35 +53,35 @@ Both recipes use:
 Export the required environment variables:
 
 ```bash
-export RBENCH_FASTWAM_ROOT=/path/to/FastWAM
-export RBENCH_SINGLE_DATA_ROOT=/path/to/rbench-single-lerobot-32tasks
-export RBENCH_SINGLE_FASTWAM_ARTIFACTS=/path/to/rbench-single-fastwam-artifacts
-export RBENCH_SINGLE_ACTION_DIT_PATH=/path/to/action_dit.pt
-export RBENCH_SINGLE_RUN_DIR=/path/to/runs/fastwam-panda-single
+export RUABENCH_FASTWAM_ROOT=/path/to/FastWAM
+export RUABENCH_SINGLE_DATA_ROOT=/path/to/ruabench-single-lerobot-32tasks
+export RUABENCH_SINGLE_FASTWAM_ARTIFACTS=/path/to/ruabench-single-fastwam-artifacts
+export RUABENCH_SINGLE_ACTION_DIT_PATH=/path/to/action_dit.pt
+export RUABENCH_SINGLE_RUN_DIR=/path/to/runs/fastwam-panda-single
 export DIFFSYNTH_MODEL_BASE_PATH=/path/to/wan-models
 export HF_DATASETS_CACHE=/path/to/hf-datasets-cache
 ```
 
 ### 1-Node (8-GPU) Smoke Test
 
-Set `RBENCH_SMOKE_EPISODES` to a JSON episode-subset manifest (supported by `Iron-Wph/FastWAM@main`) and run 10 steps:
+Set `RUABENCH_SMOKE_EPISODES` to a JSON episode-subset manifest (supported by `Iron-Wph/FastWAM@main`) and run 10 steps:
 
 ```bash
-export RBENCH_SMOKE_EPISODES=/path/to/smoke-episodes.json
-bash examples/sft/run_rbench_fastwam_panda_single.sh --smoke
+export RUABENCH_SMOKE_EPISODES=/path/to/smoke-episodes.json
+bash examples/sft/run_ruabench_fastwam_panda_single.sh --smoke
 ```
 
 ### Full 32-GPU (4-Node) Training
 
 ```bash
-bash examples/sft/run_rbench_fastwam_panda_single.sh --train
+bash examples/sft/run_ruabench_fastwam_panda_single.sh --train
 ```
 
 To resume from a saved checkpoint:
 
 ```bash
-bash examples/sft/run_rbench_fastwam_panda_single.sh --train \
-  runner.resume_dir=/path/to/runs/fastwam-panda-single/rbench_fastwam_panda_single/checkpoints/global_step_25000
+bash examples/sft/run_ruabench_fastwam_panda_single.sh --train \
+  runner.resume_dir=/path/to/runs/fastwam-panda-single/ruabench_fastwam_panda_single/checkpoints/global_step_25000
 ```
 
 ## 3. Dual-Arm ARX5 Training (13 Tasks, 14-DoF)
@@ -89,11 +89,11 @@ bash examples/sft/run_rbench_fastwam_panda_single.sh --train \
 Export the required environment variables:
 
 ```bash
-export RBENCH_FASTWAM_ROOT=/path/to/FastWAM
-export RBENCH_DUAL_DATA_ROOT=/path/to/rbench-dual-lerobot-13tasks
-export RBENCH_DUAL_FASTWAM_ARTIFACTS=/path/to/rbench-dual-fastwam-artifacts
-export RBENCH_DUAL_ACTION_DIT_PATH=/path/to/action_dit.pt
-export RBENCH_DUAL_RUN_DIR=/path/to/runs/fastwam-arx5-dual
+export RUABENCH_FASTWAM_ROOT=/path/to/FastWAM
+export RUABENCH_DUAL_DATA_ROOT=/path/to/ruabench-dual-lerobot-13tasks
+export RUABENCH_DUAL_FASTWAM_ARTIFACTS=/path/to/ruabench-dual-fastwam-artifacts
+export RUABENCH_DUAL_ACTION_DIT_PATH=/path/to/action_dit.pt
+export RUABENCH_DUAL_RUN_DIR=/path/to/runs/fastwam-arx5-dual
 export DIFFSYNTH_MODEL_BASE_PATH=/path/to/wan-models
 export HF_DATASETS_CACHE=/path/to/hf-datasets-cache
 ```
@@ -101,21 +101,21 @@ export HF_DATASETS_CACHE=/path/to/hf-datasets-cache
 ### 1-Node (8-GPU) Smoke Test
 
 ```bash
-export RBENCH_SMOKE_EPISODES=/path/to/smoke-episodes.json
-bash examples/sft/run_rbench_fastwam_arx5_dual.sh --smoke
+export RUABENCH_SMOKE_EPISODES=/path/to/smoke-episodes.json
+bash examples/sft/run_ruabench_fastwam_arx5_dual.sh --smoke
 ```
 
 ### Full 32-GPU (4-Node) Training
 
 ```bash
-bash examples/sft/run_rbench_fastwam_arx5_dual.sh --train
+bash examples/sft/run_ruabench_fastwam_arx5_dual.sh --train
 ```
 
 To resume from a saved checkpoint (for example, `global_step_10000`):
 
 ```bash
-bash examples/sft/run_rbench_fastwam_arx5_dual.sh --train \
-  runner.resume_dir=/path/to/runs/fastwam-arx5-dual/rbench_fastwam_arx5_dual/checkpoints/global_step_10000
+bash examples/sft/run_ruabench_fastwam_arx5_dual.sh --train \
+  runner.resume_dir=/path/to/runs/fastwam-arx5-dual/ruabench_fastwam_arx5_dual/checkpoints/global_step_10000
 ```
 
 ## 4. Exporting DCP Checkpoints to `.pt` for `fastwam.eval.server`
@@ -125,17 +125,17 @@ Both training configs save sharded PyTorch Distributed Checkpoints (`save_full_m
 
 ### Option A: Export for `fastwam.eval.server` (Recommended)
 
-Use `scripts/rbench_infer.py export` in [`Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) (`main`), which extracts the trainable FastWAM weights (`mot` + `proprio_encoder`) directly into the standalone `.pt` format expected by `fastwam.eval.server`:
+Use `scripts/ruabench_infer.py export` in [`Iron-Wph/FastWAM`](https://github.com/Iron-Wph/FastWAM) (`main`), which extracts the trainable FastWAM weights (`mot` + `proprio_encoder`) directly into the standalone `.pt` format expected by `fastwam.eval.server`:
 
 ```bash
 cd /path/to/FastWAM
 PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}" \
-python scripts/rbench_infer.py export \
+python scripts/ruabench_infer.py export \
   --dcp /path/to/checkpoints/global_step_65877/actor/dcp_checkpoint \
   --checkpoint /path/to/export/fastwam_65877.pt
 ```
 
-Then serve the exported checkpoint for closed-loop RBench evaluation:
+Then serve the exported checkpoint for closed-loop RUABench evaluation:
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 \
